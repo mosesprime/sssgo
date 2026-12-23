@@ -27,17 +27,29 @@ code block
 
 > block quote
 
-hyphen horizontal rule:
+strict hyphen horizontal rule:
 
 ---
 
-asterisk horizontal rule:
+spaced hyphen horizontal rule:
+
+- - -
+
+strict asterisk horizontal rule:
 
 ***
 
-underscore horizontal rule:
+spaced asterisk horizontal rule:
+
+* * *
+
+strict underscore horizontal rule:
 
 ___
+
+spaced underscore horizontal rule:
+
+_ _ _
 
 1. ordered
 2. list

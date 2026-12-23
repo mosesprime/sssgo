@@ -9,7 +9,7 @@ import (
 
 var (
 	headingRe = regexp.MustCompile(`^(#{1,6})\s+(.*)$`)
-	hrRe      = regexp.MustCompile(`^(\*{3,}|-{3,}|_{3,})$`)
+	hrRe      = regexp.MustCompile(`^(?:\*\s*){3,}$|^(?:-\s*){3,}$|^(?:_\s*){3,}$`)
 	ulRe      = regexp.MustCompile(`^[-*+]\s+`)
 	olRe      = regexp.MustCompile(`^\d+\.\s+`)
 
