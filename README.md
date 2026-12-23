@@ -6,11 +6,27 @@ Simple Static Site Generator & Minifier in [Go](https://go.dev/)
 > - Not intended for production use. Use at your own risk.
 > - Internal Markdown renderer only supports a subset of the [CommonMark](https://commonmark.org/) features as of now.
 
+## Layout
+
+Currently, the SSG expects the following file structure for the `root`.
+
+- `content/` - Markdown files to be rendered. File paths map to URL: `content/about.md` -> `/about/`
+- `layouts/` - Go `html/template` files. `base.html` is the shell, each Markdown `content` page can pick a layout (default: `page`).
+- `layouts/partials/` - Partial layout components.
+- `static/` - Assets that do not need rendered and are copied over to output directory.
+- `public/` - Default destination for generated output.
+- `site.conf` - Newline separated `key:value` site configuration. Keys include `title`, `description`, and `author`.
+
 ## Usage
+
+Onetime generate minified `public/`:
+```sh
+go run github.com/mosesprime/sssgo/cmd/ssg@latest -minify
+```
 
 Get SSSGo (no additional dependencies):
 ```sh
-go get github.com/mosesprime/sssgo
+git clone github.com/mosesprime/sssgo
 ```
 
 Run the SSG:
@@ -33,15 +49,6 @@ Minify Flags:
 - `-o <dir>` - specify the output directory
 - `-w` - enable inplace minification
 
-## Layout
-
-- `content/` - Markdown files to be rendered. File paths map to URL: `content/about.md` -> `/about/`
-- `layouts/` - Go `html/template` files. `base.html` is the shell, each markdown `content` page can pick a layout (default: `page`).
-- `layouts/partials/` - TODO
-- `static/` - Assets that do not need rendered and are copied over to output directory.
-- `public/` - Default destination for generated output.
-- `site.conf` - TODO
-
 ## Frontmatter
 
 Header used in Markdown files to tell the SSG stuff.
@@ -58,10 +65,3 @@ layout: page
 ## Deployment
 
 - By default `go run ./cmd/ssg -minify` produces `public/` which can be uploaded to any static-site host that uses path based routing.
-
-### Cloudflare
-
-Cloudflare Pages offers Go build environment:
-- Build Command: `go build -o ssg ./cmd/ssg && ./ssg -minify`
-- Build Output Dir: `public`
-- Set `GO_VERSION` to current
