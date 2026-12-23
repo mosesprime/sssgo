@@ -54,9 +54,17 @@ _ _ _
 1. ordered
 2. list
 3. of 
+  1. sometimes
+    - but
+    - rarely
+  2. nested
 4. stuff
 
 - unordered
 - list
 - of
+  - sometimes
+    1. but 
+    2. rarely
+  - nested
 - stuff

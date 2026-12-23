@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -11,7 +12,7 @@ var (
 	headingRe = regexp.MustCompile(`^(#{1,6})\s+(.*)$`)
 	hrRe      = regexp.MustCompile(`^(?:\*\s*){3,}$|^(?:-\s*){3,}$|^(?:_\s*){3,}$`)
 	ulRe      = regexp.MustCompile(`^[-*+]\s+`)
-	olRe      = regexp.MustCompile(`^\d+\.\s+`)
+	olRe      = regexp.MustCompile(`^(\d+)\.\s+`)
 
 	codeSpanRe = regexp.MustCompile("`([^`]+)`")
 	imageRe    = regexp.MustCompile(`!\[([^\]]*)\]\(([^)\s]+)\)`)
@@ -27,6 +28,7 @@ func renderMarkdown(src string) string {
 	var out strings.Builder
 	i := 0
 	for i < len(lines) {
+		raw := lines[i]
 		line := strings.TrimSpace(lines[i])
 		if line == "" {
 			i++
@@ -83,38 +85,16 @@ func renderMarkdown(src string) string {
 			out.WriteString("</blockquote>")
 			continue
 		}
-		// Unordered List
-		if ulRe.MatchString(line) {
-			out.WriteString("<ul>\n")
-			for i < len(lines) {
-				t := strings.TrimSpace(lines[i])
-				if !ulRe.MatchString(t) {
-					break
-				}
-				item := ulRe.ReplaceAllString(t, "")
-				out.WriteString("<li>" + renderInline(item) + "</li>\n")
-				i++
-			}
-			out.WriteString("</ul>\n")
-			continue
-		}
-		// Ordered List
-		if olRe.MatchString(line) {
-			out.WriteString("<ol>\n")
-			for i < len(lines) {
-				t := strings.TrimSpace(lines[i])
-				if !olRe.MatchString(t) {
-					break
-				}
-				item := olRe.ReplaceAllString(t, "")
-				out.WriteString("<li>" + renderInline(item) + "</li>\n")
-				i++
-			}
-			out.WriteString("</ol>\n")
+		// List
+		if isListLine(line) {
+			rendered, next := renderList(lines, i, leadingIndent(raw))
+			out.WriteString(rendered)
+			i = next
 			continue
 		}
 		// Paragraph
 		var par []string
+		start := i
 		for i < len(lines) {
 			t := strings.TrimSpace(lines[i])
 			if t == "" || headingRe.MatchString(t) || strings.HasPrefix(t, "```") || strings.HasPrefix(t, "~~~") || strings.HasPrefix(t, ">") || ulRe.MatchString(t) || olRe.MatchString(t) || hrRe.MatchString(t) {
@@ -123,6 +103,11 @@ func renderMarkdown(src string) string {
 			}
 			par = append(par, t)
 			i++
+		}
+		if len(par) == 0 {
+			// prevent stall on unhandled block marker
+			i = start + 1
+			continue
 		}
 		out.WriteString("<p>" + renderInline(strings.Join(par, " ")) + "</p>\n")
 	}
@@ -166,4 +151,121 @@ func slugify(src string) string {
 		}
 	}
 	return strings.Trim(out.String(), "-")
+}
+
+func isListLine(s string) bool {
+	return olRe.MatchString(s) || ulRe.MatchString(s)
+}
+
+func leadingIndent(s string) int {
+	n := 0
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case ' ':
+			n++
+		case '\t':
+			n += 4 // TODO: better way than 4 space hardcoded ident?
+		default:
+			return n
+		}
+	}
+	return n
+}
+
+func renderList(lines []string, start int, baseIndent int) (string, int) {
+	type listItem struct {
+		content strings.Builder
+	}
+
+	first := strings.TrimSpace(lines[start])
+	ordered := olRe.MatchString(first)
+
+	var items []*listItem
+	var current *listItem
+
+	i := start
+	for i < len(lines) {
+		raw := lines[i]
+		trimmed := strings.TrimSpace(raw)
+		indent := leadingIndent(raw)
+		if trimmed == "" {
+			j := i + 1
+			for j < len(lines) && strings.TrimSpace(lines[j]) == "" {
+				j++
+			}
+			if j >= len(lines) {
+				break
+			}
+			nextIndent := leadingIndent(lines[j])
+			nextTrim := strings.TrimSpace(lines[j])
+			if nextIndent < baseIndent || (nextIndent == baseIndent && !isListLine(nextTrim)) {
+				break
+			}
+			i = j
+			continue
+		}
+		if indent < baseIndent {
+			break
+		}
+		if indent > baseIndent {
+			if current == nil {
+				break
+			}
+			if isListLine(trimmed) {
+				nested, next := renderList(lines, i, indent)
+				current.content.WriteString("\n" + nested)
+				i = next
+				continue
+			}
+			if current.content.Len() > 0 {
+				current.content.WriteString(" ")
+			}
+			current.content.WriteString(renderInline(trimmed))
+			i++
+			continue
+		}
+		if hrRe.MatchString(trimmed) {
+			break
+		}
+		if !isListLine(trimmed) || ordered != olRe.MatchString(trimmed) {
+			break
+		}
+		current = &listItem{}
+		current.content.WriteString(renderInline(listItemText(trimmed)))
+		items = append(items, current)
+		i++
+	}
+	var out strings.Builder
+	if ordered {
+		startNum := 1
+		if m := olRe.FindStringSubmatch(first); m != nil {
+			startNum, _ = strconv.Atoi(m[1])
+		}
+		if startNum != 1 {
+			out.WriteString(fmt.Sprintf(`<ol start="%d">`+"\n", startNum)) // TODO: ``+"" ???
+		} else {
+			out.WriteString("<ol>\n")
+		}
+	} else {
+		out.WriteString("<ul>\n")
+	}
+	for _, it := range items {
+		out.WriteString("<li>" + it.content.String() + "</li>\n")
+	}
+	if ordered {
+		out.WriteString("</ol>\n")
+	} else {
+		out.WriteString("</ul>\n")
+	}
+	return out.String(), i
+}
+
+func listItemText(s string) string {
+	if m := ulRe.FindString(s); m != "" {
+		return s[len(m):]
+	}
+	if m := olRe.FindString(s); m != "" {
+		return s[len(m):]
+	}
+	return s
 }
