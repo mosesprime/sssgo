@@ -1,0 +1,9 @@
+{{define "content"}}
+<article>
+  <h1>{{.Page.Title}}</h1>
+  {{if not .Page.Date.IsZero}}<p class="meta"><time datetime="{{.Page.Date.Format "2006-01-02"}}">{{formatDate .Page.Date}}</time></p>{{end}}
+  <div>
+    {{.Page.Content}}
+  </div>
+</article>
+{{end}}
