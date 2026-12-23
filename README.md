@@ -29,6 +29,11 @@ Get SSSGo (no additional dependencies):
 git clone github.com/mosesprime/sssgo
 ```
 
+Run the example:
+```sh
+go run ./cmd/ssg -dev -minify -root example
+```
+
 Run the SSG:
 ```sh
 go run ./cmd/ssg [flags]

@@ -21,6 +21,10 @@ This is the example test page for [SSSGo](https://github.com/mosesprime/sssgo).
 
 **bold**
 
+***bold and italic***
+
+## *Italic header with [link](/)*
+
 ```sh
 code block
 ```
