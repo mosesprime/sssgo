@@ -83,8 +83,36 @@ func renderMarkdown(src string) string {
 			out.WriteString("</blockquote>")
 			continue
 		}
-		// TODO: Unordered List
-		// TODO: Ordered List
+		// Unordered List
+		if ulRe.MatchString(line) {
+			out.WriteString("<ul>\n")
+			for i < len(lines) {
+				t := strings.TrimSpace(lines[i])
+				if !ulRe.MatchString(t) {
+					break
+				}
+				item := ulRe.ReplaceAllString(t, "")
+				out.WriteString("<li>" + renderInline(item) + "</li>\n")
+				i++
+			}
+			out.WriteString("</ul>\n")
+			continue
+		}
+		// Ordered List
+		if olRe.MatchString(line) {
+			out.WriteString("<ol>\n")
+			for i < len(lines) {
+				t := strings.TrimSpace(lines[i])
+				if !olRe.MatchString(t) {
+					break
+				}
+				item := olRe.ReplaceAllString(t, "")
+				out.WriteString("<li>" + renderInline(item) + "</li>\n")
+				i++
+			}
+			out.WriteString("</ol>\n")
+			continue
+		}
 		// Paragraph
 		var par []string
 		for i < len(lines) {
