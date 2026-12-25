@@ -1,0 +1,6 @@
+{{define "project"}}
+<article class="project-card">
+    <h2><a href="{{.URL}}">{{.Title}}</a></h2>
+    {{if .Description}}<p>{{.Description}}</p>{{end}}
+</article>
+{{end}}

@@ -1,0 +1,12 @@
+{{define "content"}}
+<article>
+    <h1>{{.Page.Title}}</h1>
+    {{if .Page.Description}}<p class="meta">{{.Page.Description}}</p>{{end}}
+    {{.Page.Content}}
+    {{if .Children}}
+    <div class="project-grid">
+        {{range .Children}}{{template "project" .}}{{end}}
+    </div>
+    {{end}}
+</article>
+{{end}}

@@ -14,9 +14,10 @@ import (
 )
 
 type templateData struct {
-	Site  *Site
-	Page  *Page
-	Posts []*Page
+	Site     *Site
+	Page     *Page
+	Pages    []*Page // all content except `/` and `/404.html`
+	Children []*Page // direct children of `Page`
 }
 
 var templateFuncs = template.FuncMap{
@@ -58,13 +59,24 @@ func (site *Site) render() error {
 	sort.SliceStable(sorted, func(i int, j int) bool {
 		return sorted[i].Date.After(sorted[j].Date)
 	})
-	var posts []*Page
+	var pages []*Page
 	for _, p := range sorted {
 		// TODO: drafts?
 		if p.URL == "/" || p.URL == "/404.html" {
 			continue
 		}
-		posts = append(posts, p)
+		pages = append(pages, p)
+	}
+	children := map[string][]*Page{}
+	for _, p := range pages {
+		if parent := parentURL(p.URL); parent != "" {
+			children[parent] = append(children[parent], p)
+		}
+	}
+	for _, list := range children {
+		sort.SliceStable(list, func(i, j int) bool {
+			return list[i].Title < list[j].Title
+		})
 	}
 	for _, p := range site.Pages {
 		// TODO: drafts?
@@ -88,7 +100,7 @@ func (site *Site) render() error {
 		if _, err := tmpl.New("layout").Parse(string(layoutSrc)); err != nil {
 			return fmt.Errorf("parse layout %q; %w", layoutName, err)
 		}
-		data := templateData{Site: site, Page: p, Posts: posts}
+		data := templateData{Site: site, Page: p, Pages: pages, Children: children[p.URL]}
 		var buf bytes.Buffer
 		if err := tmpl.ExecuteTemplate(&buf, "base", data); err != nil {
 			return fmt.Errorf("render %s: %w", p.SrcPath, err)
@@ -168,4 +180,17 @@ func copyDir(src, dst string) error {
 		log.Printf("copying %s to %s\n", p, target)
 		return os.WriteFile(target, data, 0o644)
 	})
+}
+
+// Returns the URL of the pages direct parent.
+func parentURL(u string) string {
+	if u == "/" || u == "/404.html" {
+		return ""
+	}
+	trimmed := strings.TrimSuffix(u, "/")
+	idx := strings.LastIndex(trimmed, "/")
+	if idx <= 0 {
+		return "/"
+	}
+	return trimmed[:idx+1]
 }
