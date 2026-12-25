@@ -3,6 +3,8 @@ title: SSSGo
 description: Homepage of SSSGo Example
 ---
 
+<!-- Comment: Should be included as comment in rendered HTML and removed if minified -->
+
 This is the example test page for [SSSGo](https://github.com/mosesprime/sssgo).
 
 # Header 1

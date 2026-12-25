@@ -9,11 +9,11 @@ import (
 )
 
 var (
-	headingRe = regexp.MustCompile(`^(#{1,6})\s+(.*)$`)
-	hrRe      = regexp.MustCompile(`^(?:\*\s*){3,}$|^(?:-\s*){3,}$|^(?:_\s*){3,}$`)
-	ulRe      = regexp.MustCompile(`^[-*+]\s+`)
-	olRe      = regexp.MustCompile(`^(\d+)\.\s+`)
-
+	headingRe  = regexp.MustCompile(`^(#{1,6})\s+(.*)$`)
+	hrRe       = regexp.MustCompile(`^(?:\*\s*){3,}$|^(?:-\s*){3,}$|^(?:_\s*){3,}$`)
+	ulRe       = regexp.MustCompile(`^[-*+]\s+`)
+	olRe       = regexp.MustCompile(`^(\d+)\.\s+`)
+	commentRe  = regexp.MustCompile(`(?s)<!--.*?-->`)
 	codeSpanRe = regexp.MustCompile("`([^`]+)`")
 	imageRe    = regexp.MustCompile(`!\[([^\]]*)\]\(([^)\s]+)\)`)
 	linkRe     = regexp.MustCompile(`\[([^\]]+)\]\(([^)\s]+)\)`)
@@ -32,6 +32,20 @@ func renderMarkdown(src string) string {
 		line := strings.TrimSpace(lines[i])
 		if line == "" {
 			i++
+			continue
+		}
+		// HTML Comments
+		if strings.HasPrefix(line, "<!--") {
+			var comment []string
+			for i < len(lines) {
+				l := lines[i]
+				comment = append(comment, l)
+				i++
+				if strings.Contains(l, "-->") {
+					break
+				}
+			}
+			out.WriteString(strings.Join(comment, "\n") + "\n")
 			continue
 		}
 		// Code Block
@@ -97,7 +111,7 @@ func renderMarkdown(src string) string {
 		start := i
 		for i < len(lines) {
 			t := strings.TrimSpace(lines[i])
-			if t == "" || headingRe.MatchString(t) || strings.HasPrefix(t, "```") || strings.HasPrefix(t, "~~~") || strings.HasPrefix(t, ">") || ulRe.MatchString(t) || olRe.MatchString(t) || hrRe.MatchString(t) {
+			if t == "" || headingRe.MatchString(t) || strings.HasPrefix(t, "```") || strings.HasPrefix(t, "~~~") || strings.HasPrefix(t, ">") || strings.HasPrefix(t, "<!--") || ulRe.MatchString(t) || olRe.MatchString(t) || hrRe.MatchString(t) {
 				// if empty or another type of something
 				break
 			}
@@ -115,6 +129,13 @@ func renderMarkdown(src string) string {
 }
 
 func renderInline(src string) string {
+	// protect comments while rendering
+	var comments []string
+	src = commentRe.ReplaceAllStringFunc(src, func(m string) string {
+		comments = append(comments, m)
+		return fmt.Sprintf("\x01%d\x01", len(comments)-1)
+	})
+	// protect code blocks while rendering
 	var codes []string
 	src = codeSpanRe.ReplaceAllStringFunc(src, func(m string) string {
 		inner := m[1 : len(m)-1]
@@ -130,6 +151,9 @@ func renderInline(src string) string {
 	src = italic2Re.ReplaceAllString(src, `<em>$1</em>`)
 	for i, c := range codes {
 		src = strings.ReplaceAll(src, fmt.Sprintf("\x00%d\x00", i), c)
+	}
+	for i, c := range comments {
+		src = strings.ReplaceAll(src, fmt.Sprintf("\x01%d\x01", i), c)
 	}
 	return src
 }
