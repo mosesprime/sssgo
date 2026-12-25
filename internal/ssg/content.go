@@ -17,7 +17,7 @@ type Page struct {
 	Description string
 	Date        time.Time
 	Layout      string
-	Params      map[string]string
+	Params      map[string]any
 	URL         string
 	OutPath     string
 	Content     template.HTML

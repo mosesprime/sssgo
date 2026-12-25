@@ -2,5 +2,10 @@
 <article class="project-card">
     <h2><a href="{{.URL}}">{{.Title}}</a></h2>
     {{if .Description}}<p>{{.Description}}</p>{{end}}
+    {{with .Params.tags}}
+    <ul class="tags">
+        {{range .}}<li>{{.}}</li>{{end}}
+    </ul>
+    {{end}}
 </article>
 {{end}}
